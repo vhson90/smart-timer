@@ -110,9 +110,9 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
 
     <div class="card">
       <div class="card-head"><h2>Tin nhắn Tiếng Việt</h2></div>
-      <div class="row"><input type="text" id="l1" placeholder="Dòng 1"><input type="color" id="c1" value="#00ff00"></div>
-      <div class="row"><input type="text" id="l2" placeholder="Dòng 2 (Chạy / Dòng lớn)"><input type="color" id="c2" value="#00ffff"></div>
-      <div class="row"><input type="text" id="l3" placeholder="Dòng 3"><input type="color" id="c3" value="#ffffff"></div>
+      <div class="row"><input type="text" id="l1" placeholder="Dòng 1"><input type="color" id="c1" value="#00ff00"><label style="font-size:.72rem;color:var(--m);white-space:nowrap"><input type="checkbox" id="b1"> Nháy</label></div>
+      <div class="row"><input type="text" id="l2" placeholder="Dòng 2 (Chạy / Dòng lớn)"><input type="color" id="c2" value="#00ffff"><label style="font-size:.72rem;color:var(--m);white-space:nowrap"><input type="checkbox" id="b2"> Nháy</label></div>
+      <div class="row"><input type="text" id="l3" placeholder="Dòng 3"><input type="color" id="c3" value="#ffffff"><label style="font-size:.72rem;color:var(--m);white-space:nowrap"><input type="checkbox" id="b3"> Nháy</label></div>
       <div class="row">
         <select id="mstyle" onchange="send('mstyle:'+this.value)" style="flex:1;background:#090e1a;border:1px solid var(--bd);color:var(--t);padding:8px;border-radius:9px;font-size:.82rem">
           <option value="0">3 dòng nhỏ</option>
@@ -288,7 +288,7 @@ function flushCanvas() {
   }
 }
 
-let client = null, topicCmd = '', topicSt = '', state = { mode: 0, time: '--:--:--', date: '--/--', lunar: '--/--', sw: 0, swRun: 0, cd: 0, cdRun: 0, cdDone: 0, syncTs: 0, msg1: '', msg2: '', msg3: '', c1: '#00ff00', c2: '#00ffff', c3: '#ffffff', mstyle: 0, mspd: 1, ver: '' };
+let client = null, topicCmd = '', topicSt = '', state = { mode: 0, time: '--:--:--', date: '--/--', lunar: '--/--', sw: 0, swRun: 0, cd: 0, cdRun: 0, cdDone: 0, syncTs: 0, msg1: '', msg2: '', msg3: '', c1: '#00ff00', c2: '#00ffff', c3: '#ffffff', mstyle: 0, mspd: 1, mblink: 0, ver: '' };
 let ghInfo = null;
 
 function log(msg, cls='') {
@@ -357,32 +357,33 @@ function renderLed() {
     drawStr(Math.max(1, Math.floor((64 - tw) / 2)), 22, txt, showSolar ? '#00ffff' : '#ffff00');
   } else if (state.mode === 1) {
     const spdIv = state.mspd === 0 ? 75 : (state.mspd === 2 ? 30 : 50);
+    const blinkOn = (Math.floor(now / 500) % 2 === 0);
     if (state.mstyle === 1) {
       const txt = state.msg2 || state.msg1 || '';
       const w = vnLargeWidth(txt);
       if (w <= 64) {
-        drawStrVNLarge(Math.floor((64 - w) / 2), 4, txt, state.c2);
+        if (!(state.mblink & 2) || blinkOn) drawStrVNLarge(Math.floor((64 - w) / 2), 4, txt, state.c2);
       } else {
         if (now - lastScrollTs >= spdIv) {
           lastScrollTs = now; scrollX2--;
           if (scrollX2 < -w) scrollX2 = 64;
         }
-        drawStrVNLarge(scrollX2, 4, txt, state.c2);
+        if (!(state.mblink & 2) || blinkOn) drawStrVNLarge(scrollX2, 4, txt, state.c2);
       }
     } else {
       const l1 = state.msg1 || '', l2 = state.msg2 || '', l3 = state.msg3 || '';
-      drawStr(Math.floor((64 - l1.length * 6) / 2), 2, l1, state.c1);
+      if (!(state.mblink & 1) || blinkOn) drawStr(Math.floor((64 - l1.length * 6) / 2), 2, l1, state.c1);
       const w2 = l2.length * 6;
       if (w2 <= 64) {
-        drawStr(Math.floor((64 - w2) / 2), 12, l2, state.c2);
+        if (!(state.mblink & 2) || blinkOn) drawStr(Math.floor((64 - w2) / 2), 12, l2, state.c2);
       } else {
         if (now - lastScrollTs >= spdIv) {
           lastScrollTs = now; scrollX2--;
           if (scrollX2 < -w2) scrollX2 = 64;
         }
-        drawStr(scrollX2, 12, l2, state.c2);
+        if (!(state.mblink & 2) || blinkOn) drawStr(scrollX2, 12, l2, state.c2);
       }
-      drawStr(Math.floor((64 - l3.length * 6) / 2), 22, l3, state.c3);
+      if (!(state.mblink & 4) || blinkOn) drawStr(Math.floor((64 - l3.length * 6) / 2), 22, l3, state.c3);
     }
   } else if (state.mode === 2) {
     drawStr(5, 1, 'STOPWATCH', '#ffff00');
@@ -506,6 +507,7 @@ function connect() {
     if (m.C3) state.c3 = m.C3;
     if (m.MSTYLE !== undefined) state.mstyle = +(m.MSTYLE || 0);
     if (m.MSPD !== undefined) state.mspd = +(m.MSPD || 1);
+    if (m.MBLINK !== undefined) state.mblink = +(m.MBLINK || 0);
     state.ver = m.VER || state.ver || '1.0.0';
     state.syncTs = Date.now();
 
@@ -524,6 +526,10 @@ function connect() {
       if (m.C1) $('c1').value = m.C1; if (m.C2) $('c2').value = m.C2; if (m.C3) $('c3').value = m.C3;
       if (m.MSTYLE !== undefined) $('mstyle').value = m.MSTYLE;
       if (m.MSPD !== undefined) $('mspd').value = m.MSPD;
+      if (m.MBLINK !== undefined) {
+        const mb = +m.MBLINK;
+        $('b1').checked = !!(mb & 1); $('b2').checked = !!(mb & 2); $('b3').checked = !!(mb & 4);
+      }
       $('l1').dataset.loaded = '1';
     }
     renderLed();
@@ -537,7 +543,8 @@ function send(cmd) {
 }
 
 function sendMsg() {
-  const cmds = ['msg1:'+$('l1').value, 'c1:'+$('c1').value, 'msg2:'+$('l2').value, 'c2:'+$('c2').value, 'msg3:'+$('l3').value, 'c3:'+$('c3').value, 'mstyle:'+$('mstyle').value, 'mspd:'+$('mspd').value];
+  const mb = ($('b1').checked ? 1 : 0) | ($('b2').checked ? 2 : 0) | ($('b3').checked ? 4 : 0);
+  const cmds = ['msg1:'+$('l1').value, 'c1:'+$('c1').value, 'msg2:'+$('l2').value, 'c2:'+$('c2').value, 'msg3:'+$('l3').value, 'c3:'+$('c3').value, 'mstyle:'+$('mstyle').value, 'mspd:'+$('mspd').value, 'mblink:'+mb];
   cmds.forEach((c, i) => setTimeout(() => send(c), i * 110));
 }
 

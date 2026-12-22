@@ -1,1 +1,1 @@
-{"version":"1.4.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Luu 10 SSID gan nhat (EEPROM MRU), tu dong quet uu tien tu moi den cu"}
+{"version":"1.5.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"160MHz + quet 250Hz (giam nhay & nhoa ngang + OTA nhanh ~2x) + nhay tung dong text"}
