@@ -70,6 +70,7 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
       <div class="chip">FW: <b id="cVer">—</b></div>
       <div class="chip">HEAP: <b id="cHeap">—</b></div>
       <div class="chip">LOOP: <b id="cLoop">—</b></div>
+      <div class="chip">ISR: <b id="cIsr">—</b></div>
       <div class="chip">RST: <b id="cRst">—</b></div>
       <div class="chip">MODE: <b id="cMode">—</b></div>
     </div>
@@ -516,6 +517,7 @@ function connect() {
     $('fwCur').textContent = 'v' + state.ver;
     $('cHeap').textContent = m.HEAP ? (Math.round(+m.HEAP / 1024) + 'KB') : '—';
     $('cLoop').textContent = m.LOOP !== undefined ? (m.LOOP + 'ms') : '—';
+    $('cIsr').textContent = m.ISR !== undefined ? (m.ISR + 'us') : '—';
     $('cRst').textContent = m.RST || '—';
     $('cMode').textContent = MODES[state.mode] || state.mode;
     $('lastSeen').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
