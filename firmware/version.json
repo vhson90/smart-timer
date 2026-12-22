@@ -1,1 +1,1 @@
-{"version":"1.3.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Toi uu toan dien: 0 heap alloc status, khoa timer1 khi EEPROM.commit, loc I2C RTC, giam 2.6KB flash"}
+{"version":"1.4.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Luu 10 SSID gan nhat (EEPROM MRU), tu dong quet uu tien tu moi den cu"}
