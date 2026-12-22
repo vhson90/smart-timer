@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart P5 Clock • Remote (4G/5G)</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--bd:#30363d;--p:#58a6ff;--g:#2ea043;--r:#f85149;--t:#e6edf3;--m:#8b949e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--t);padding:14px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px}
+h1{margin:6px 0 4px;font-size:1.3rem;color:var(--p);text-align:center}
+.sub{text-align:center;color:var(--m);font-size:.8rem;margin-bottom:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600;background:#30363d;color:#fff;margin-left:6px}
+.badge.on{background:var(--g)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:.95rem;color:#c9d1d9}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=text],input[type=number]{width:100%;background:#0d1117;border:1px solid var(--bd);color:var(--t);padding:10px;border-radius:8px;font-size:.9rem}
+input[type=color]{width:42px;height:38px;border:none;background:none;padding:0;cursor:pointer;flex-shrink:0}
+button{padding:10px 12px;border:none;border-radius:8px;font-weight:600;font-size:.85rem;cursor:pointer;color:#fff;background:var(--p);width:100%}
+button:active{transform:scale(.98)}
+.bg{background:var(--g)}.br{background:var(--r)}.bs{background:#30363d}
+.stat{font-family:monospace;font-size:.8rem;background:#0d1117;border:1px solid var(--bd);border-radius:8px;padding:8px;color:#7ee787;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SMART P5 CLOCK <span id="b" class="badge">OFFLINE</span></h1>
+  <div class="sub">Điều khiển từ xa qua 4G / 5G / mọi WiFi (MQTT WSS)</div>
+
+  <div class="card">
+    <h2>Thiết bị</h2>
+    <div class="row">
+      <input type="text" id="devId" value="679783" placeholder="Device ID (6 ký tự hex)">
+      <button class="bs" style="width:110px" onclick="connect()">Kết nối</button>
+    </div>
+    <div id="st" class="stat">Chưa nhận trạng thái...</div>
+  </div>
+
+  <div class="card">
+    <h2>Chế độ</h2>
+    <div class="grid">
+      <button onclick="send('mode_clock')">Đồng hồ</button>
+      <button class="bs" onclick="send('mode_msg')">Tin nhắn</button>
+      <button class="bs" onclick="send('mode_sw')">Bấm giờ</button>
+      <button class="bs" onclick="send('mode_cd')">Đếm ngược</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Stopwatch / Countdown</h2>
+    <div class="grid" style="margin-bottom:8px">
+      <button class="bg" onclick="send('sw_start')">SW Start</button>
+      <button class="br" onclick="send('sw_stop')">SW Stop</button>
+    </div>
+    <button class="bs" style="margin-bottom:10px" onclick="send('sw_reset')">SW Reset</button>
+    <div class="row">
+      <input type="number" id="cdm" min="1" max="99" value="5" style="width:90px">
+      <button class="bg" onclick="send('cd_start:'+document.getElementById('cdm').value)">CD Start</button>
+      <button class="br" onclick="send('cd_stop')">CD Stop</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tin nhắn (Tiếng Việt)</h2>
+    <div class="row"><input type="text" id="l1" placeholder="Dòng 1"><input type="color" id="c1" value="#00ff00"></div>
+    <div class="row"><input type="text" id="l2" placeholder="Dòng 2 (chạy)"><input type="color" id="c2" value="#00ffff"></div>
+    <div class="row"><input type="text" id="l3" placeholder="Dòng 3"><input type="color" id="c3" value="#ffffff"></div>
+    <button onclick="sendMsg()">Cập nhật tin nhắn</button>
+  </div>
+
+  <div class="card">
+    <h2>Thời gian</h2>
+    <button class="bg" onclick="syncTime()">Đồng bộ giờ điện thoại / PC</button>
+  </div>
+</div>
+
+<script>
+const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const MODES = ['CLOCK','MESSAGE','STOPWATCH','COUNTDOWN'];
+let client = null, topicCmd = '', topicSt = '';
+const $ = id => document.getElementById(id);
+
+function connect() {
+  const id = $('devId').value.trim().toUpperCase();
+  if (!id) return;
+  localStorage.setItem('p5_devid', id);
+  if (client) { try { client.end(true); } catch (e) {} }
+  topicCmd = `p5clock/${id}/cmd`;
+  topicSt = `p5clock/${id}/status`;
+  $('b').textContent = 'CONNECTING';
+  $('b').classList.remove('on');
+
+  client = mqtt.connect(BROKER, { clientId: 'web-' + Math.random().toString(16).slice(2, 10) });
+  client.on('connect', () => {
+    $('b').textContent = 'ONLINE';
+    $('b').classList.add('on');
+    client.subscribe(topicSt);
+    send('status');
+  });
+  client.on('close', () => { $('b').textContent = 'OFFLINE'; $('b').classList.remove('on'); });
+  client.on('message', (t, msg) => {
+    if (t !== topicSt) return;
+    const s = msg.toString();
+    const map = {};
+    s.split('|').forEach(p => { const i = p.indexOf(':'); if (i > 0) map[p.slice(0, i)] = p.slice(i + 1); });
+    $('st').textContent = `MODE: ${MODES[+map.MODE] || map.MODE} | ${map.TIME || ''} | ${map.DATE || ''} (AL ${map.LUNAR || ''}) | IP: ${map.IP || ''}${map.RST ? ' | RST: ' + map.RST : ''}`;
+    if (!$('l1').dataset.loaded && map.MSG1 !== undefined) {
+      $('l1').value = map.MSG1 || ''; $('l2').value = map.MSG2 || ''; $('l3').value = map.MSG3 || '';
+      $('l1').dataset.loaded = '1';
+    }
+  });
+}
+
+function send(cmd) {
+  if (!client || !client.connected) return alert('Chưa kết nối MQTT!');
+  client.publish(topicCmd, cmd);
+}
+
+function sendMsg() {
+  send('msg1:' + $('l1').value);
+  setTimeout(() => send('c1:' + $('c1').value), 120);
+  setTimeout(() => send('msg2:' + $('l2').value), 240);
+  setTimeout(() => send('c2:' + $('c2').value), 360);
+  setTimeout(() => send('msg3:' + $('l3').value), 480);
+  setTimeout(() => send('c3:' + $('c3').value), 600);
+}
+
+function syncTime() {
+  const d = new Date();
+  const t = [d.getSeconds(), d.getMinutes(), d.getHours(), d.getDay()+1, d.getDate(), d.getMonth()+1, d.getFullYear()-2000].join(',');
+  send('time:' + t);
+}
+
+const saved = localStorage.getItem('p5_devid');
+if (saved) $('devId').value = saved;
+connect();
+</script>
+</body>
+</html>
