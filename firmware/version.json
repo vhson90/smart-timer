@@ -1,1 +1,1 @@
-{"version":"1.6.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Toi uu ISR quet LED ~347Hz (unroll + GP16O latch) + do ISR us realtime"}
+{"version":"1.7.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Hardware HSPI FIFO 8MHz: ISR ~50us, quet ~330Hz, duty ~74%"}
