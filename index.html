@@ -20,13 +20,7 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:ra
 .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
 .card h2{margin:0;font-size:.88rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#cbd5e1}
 .led-wrap{background:linear-gradient(180deg,#0f172a,#020617);border:2px solid #1e293b;border-radius:14px;padding:10px;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
-#led{width:100%;aspect-ratio:2/1;background:var(--led-bg);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;font-family:'Courier New',monospace}
-#led::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:6px 6px;pointer-events:none}
-#ledSnake{position:absolute;inset:3px;border-radius:4px;border:2px solid rgba(56,189,248,.45);pointer-events:none;transition:border-color .4s}
-.led-big{font-size:clamp(2.2rem,8.5vw,3.6rem);font-weight:900;letter-spacing:4px;color:#22c55e;text-shadow:0 0 14px currentColor;line-height:1;z-index:1}
-.led-sub{font-size:clamp(.82rem,2.8vw,1.1rem);font-weight:700;letter-spacing:2px;margin-top:8px;color:#facc15;text-shadow:0 0 8px currentColor;z-index:1}
-.led-msg{width:100%;padding:0 12px;display:flex;flex-direction:column;gap:6px;text-align:center;z-index:1}
-.led-msg div{font-size:clamp(.88rem,3vw,1.2rem);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 9px currentColor}
+#ledCanvas{width:100%;aspect-ratio:2/1;display:block;border-radius:8px;background:#050608;image-rendering:auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{font-family:monospace;font-size:.73rem;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid var(--bd);color:#cbd5e1}
 .chip b{color:var(--p)}
@@ -68,18 +62,7 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
       <span style="font-size:.74rem;color:var(--m)" id="lastSeen">Chưa có dữ liệu</span>
     </div>
     <div class="led-wrap">
-      <div id="led">
-        <div id="ledSnake"></div>
-        <div id="ledClock">
-          <div class="led-big" id="ledBig">--:--</div>
-          <div class="led-sub" id="ledSub">--/-- • AL --/--</div>
-        </div>
-        <div id="ledMsg" class="led-msg" style="display:none">
-          <div id="pm1" style="color:#00ff00">Xin chào!</div>
-          <div id="pm2" style="color:#00ffff">Smart Clock P5</div>
-          <div id="pm3" style="color:#ffffff">OTA Ready</div>
-        </div>
-      </div>
+      <canvas id="ledCanvas" width="640" height="320"></canvas>
     </div>
     <div class="chips">
       <div class="chip">ID: <b id="cId">679783</b></div>
@@ -156,8 +139,99 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
 const BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const VERSION_URL = 'https://vhson90.github.io/smart-timer/firmware/version.json';
 const MODES = ['CLOCK','MESSAGE','STOPWATCH','COUNTDOWN'];
-const SNAKE_COLORS = ['#00ffff','#ff00ff','#facc15','#ef4444','#22c55e','#3b82f6'];
+const SNAKE_COLORS = ['#00ffff','#ff00ff','#ffff00','#ff2020','#00ff00','#3080ff'];
 const $ = id => document.getElementById(id);
+const FONT5X7=[0, 0, 0, 0, 0, 0, 0, 95, 0, 0, 0, 7, 0, 7, 0, 20, 127, 20, 127, 20, 36, 42, 127, 42, 18, 35, 19, 8, 100, 98, 54, 73, 85, 34, 80, 0, 5, 3, 0, 0, 0, 28, 34, 65, 0, 0, 65, 34, 28, 0, 8, 42, 28, 42, 8, 8, 8, 62, 8, 8, 0, 80, 48, 0, 0, 8, 8, 8, 8, 8, 0, 96, 96, 0, 0, 32, 16, 8, 4, 2, 62, 81, 73, 69, 62, 0, 66, 127, 64, 0, 66, 97, 81, 73, 70, 33, 65, 69, 75, 49, 24, 20, 18, 127, 16, 39, 69, 69, 69, 57, 60, 74, 73, 73, 48, 1, 113, 9, 5, 3, 54, 73, 73, 73, 54, 6, 73, 73, 41, 30, 0, 54, 54, 0, 0, 0, 86, 54, 0, 0, 0, 8, 20, 34, 65, 20, 20, 20, 20, 20, 65, 34, 20, 8, 0, 2, 1, 81, 9, 6, 50, 73, 121, 65, 62, 126, 17, 17, 17, 126, 127, 73, 73, 73, 54, 62, 65, 65, 65, 34, 127, 65, 65, 34, 28, 127, 73, 73, 73, 65, 127, 9, 9, 9, 1, 62, 65, 65, 73, 122, 127, 8, 8, 8, 127, 0, 65, 127, 65, 0, 32, 64, 65, 63, 1, 127, 8, 20, 34, 65, 127, 64, 64, 64, 64, 127, 2, 4, 2, 127, 127, 4, 8, 16, 127, 62, 65, 65, 65, 62, 127, 9, 9, 9, 6, 62, 65, 81, 33, 94, 127, 9, 25, 41, 70, 70, 73, 73, 73, 49, 1, 1, 127, 1, 1, 63, 64, 64, 64, 63, 31, 32, 64, 32, 31, 127, 32, 24, 32, 127, 99, 20, 8, 20, 99, 7, 8, 112, 8, 7, 97, 81, 73, 69, 67, 0, 127, 65, 65, 0, 2, 4, 8, 16, 32, 0, 65, 65, 127, 0, 4, 2, 1, 2, 4, 64, 64, 64, 64, 64, 0, 1, 2, 4, 0, 32, 84, 84, 84, 120, 127, 68, 68, 68, 56, 56, 68, 68, 68, 32, 56, 68, 68, 72, 127, 56, 84, 84, 84, 24, 8, 126, 9, 1, 2, 24, 36, 36, 28, 120, 127, 8, 4, 4, 120, 0, 68, 125, 64, 0, 64, 128, 68, 61, 0, 0, 127, 16, 40, 68, 0, 65, 127, 64, 0, 124, 4, 24, 4, 124, 124, 8, 4, 4, 120, 56, 68, 68, 68, 56, 124, 20, 20, 20, 8, 8, 20, 20, 28, 124, 124, 8, 4, 4, 8, 72, 84, 84, 84, 36, 4, 63, 68, 64, 32, 60, 64, 64, 32, 124, 28, 32, 64, 32, 28, 60, 64, 48, 64, 60, 68, 40, 16, 40, 68, 12, 80, 80, 80, 60, 68, 100, 84, 76, 68, 0, 8, 54, 65, 0, 0, 0, 127, 0, 0, 0, 65, 54, 8, 0, 2, 1, 2, 4, 2];
+const VN_GLYPHS=[32, 85, 85, 85, 120, 32, 85, 86, 84, 120, 36, 85, 85, 85, 120, 34, 85, 85, 85, 120, 32, 84, 84, 85, 121, 34, 85, 85, 85, 121, 34, 85, 86, 84, 121, 34, 86, 86, 84, 121, 38, 85, 85, 85, 121, 36, 85, 86, 84, 121, 34, 85, 84, 85, 122, 32, 85, 86, 85, 120, 33, 85, 86, 85, 120, 32, 86, 86, 85, 120, 36, 85, 86, 85, 120, 34, 85, 86, 85, 120, 32, 85, 86, 85, 121, 56, 85, 85, 85, 25, 56, 86, 85, 84, 25, 60, 85, 85, 85, 25, 58, 85, 85, 85, 25, 56, 84, 84, 85, 26, 56, 85, 86, 85, 24, 57, 85, 86, 85, 24, 56, 86, 86, 85, 24, 60, 85, 86, 85, 24, 58, 85, 86, 85, 24, 56, 85, 86, 85, 25, 0, 65, 125, 64, 1, 0, 66, 125, 64, 0, 4, 66, 125, 64, 0, 2, 65, 125, 64, 0, 0, 65, 125, 65, 0, 56, 69, 69, 69, 57, 56, 70, 68, 68, 57, 60, 69, 69, 69, 57, 58, 69, 69, 69, 57, 56, 68, 68, 69, 58, 56, 69, 70, 69, 56, 57, 69, 70, 69, 56, 56, 70, 70, 69, 56, 60, 69, 70, 69, 56, 58, 69, 70, 69, 56, 56, 69, 70, 69, 57, 56, 68, 69, 61, 0, 57, 68, 69, 61, 0, 56, 69, 69, 61, 1, 60, 68, 69, 61, 0, 58, 68, 69, 61, 0, 56, 68, 69, 61, 1, 60, 65, 65, 33, 125, 60, 66, 64, 32, 125, 64, 65, 65, 33, 125, 62, 65, 65, 33, 125, 60, 65, 65, 33, 126, 60, 64, 65, 61, 0, 61, 64, 65, 61, 0, 60, 65, 65, 61, 1, 64, 64, 65, 61, 0, 62, 64, 65, 61, 0, 60, 64, 65, 61, 1, 13, 81, 81, 81, 63, 9, 81, 86, 80, 63, 13, 83, 81, 81, 63, 11, 81, 81, 81, 63, 12, 81, 81, 81, 64, 62, 74, 121, 73, 48, 124, 18, 17, 18, 124, 126, 17, 17, 18, 126, 126, 17, 17, 17, 126, 124, 19, 17, 19, 124, 127, 73, 73, 73, 54, 126, 74, 74, 74, 66, 127, 73, 74, 72, 65, 127, 73, 74, 73, 65, 0, 65, 126, 65, 1, 0, 66, 127, 64, 0, 63, 65, 65, 65, 63, 62, 66, 64, 64, 62, 62, 65, 66, 65, 62, 62, 64, 65, 61, 0, 62, 65, 65, 33, 127, 63, 66, 64, 32, 127, 62, 64, 65, 61, 127, 7, 8, 114, 8, 7];
+const VN_MAP={"192": 67, "193": 68, "194": 69, "200": 72, "201": 73, "202": 74, "204": 75, "205": 76, "210": 77, "211": 78, "212": 79, "217": 81, "218": 82, "224": 0, "225": 1, "226": 11, "227": 3, "228": 3, "232": 17, "233": 18, "234": 22, "236": 28, "237": 29, "242": 33, "243": 34, "244": 38, "245": 36, "249": 50, "250": 51, "253": 62, "258": 70, "259": 5, "272": 71, "273": 66, "416": 80, "417": 44, "431": 83, "432": 55, "7840": 4, "7841": 4, "7842": 2, "7843": 2, "7844": 13, "7845": 13, "7846": 12, "7847": 12, "7848": 14, "7849": 14, "7850": 15, "7851": 15, "7852": 16, "7853": 16, "7854": 7, "7855": 7, "7856": 6, "7857": 6, "7858": 8, "7859": 8, "7860": 9, "7861": 9, "7862": 10, "7863": 10, "7864": 21, "7865": 21, "7866": 19, "7867": 19, "7868": 20, "7869": 20, "7870": 24, "7871": 24, "7872": 23, "7873": 23, "7874": 25, "7875": 25, "7876": 26, "7877": 26, "7878": 27, "7879": 27, "7880": 30, "7881": 30, "7882": 32, "7883": 32, "7884": 37, "7885": 37, "7886": 35, "7887": 35, "7888": 40, "7889": 40, "7890": 39, "7891": 39, "7892": 41, "7893": 41, "7894": 42, "7895": 42, "7896": 43, "7897": 43, "7898": 46, "7899": 46, "7900": 45, "7901": 45, "7902": 47, "7903": 47, "7904": 48, "7905": 48, "7906": 49, "7907": 49, "7908": 54, "7909": 54, "7910": 52, "7911": 52, "7912": 57, "7913": 57, "7914": 56, "7915": 56, "7916": 58, "7917": 58, "7918": 59, "7919": 59, "7920": 60, "7921": 60, "7922": 61, "7923": 61, "7924": 65, "7925": 65, "7926": 63, "7927": 63, "7928": 64, "7929": 64, "7930": 84, "7931": 84};
+
+const FB = new Array(64 * 32).fill(null);
+let scrollX2 = 64, lastScrollTs = 0;
+
+function clearFb() { FB.fill(null); }
+function setPx(x, y, col) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || x >= 64 || y < 0 || y >= 32) return;
+  FB[y * 64 + x] = col;
+}
+function hLine(x, y, w, col) { for (let i = 0; i < w; i++) setPx(x + i, y, col); }
+function getGlyph(ch) {
+  const code = ch.charCodeAt(0);
+  if (code >= 32 && code <= 126) {
+    const i = (code - 32) * 5;
+    return FONT5X7.slice(i, i + 5);
+  }
+  const gi = VN_MAP[String(code)];
+  if (gi !== undefined) {
+    const i = gi * 5;
+    return VN_GLYPHS.slice(i, i + 5);
+  }
+  const q = (63 - 32) * 5;
+  return FONT5X7.slice(q, q + 5);
+}
+function drawChar(x, y, ch, col) {
+  const g = getGlyph(ch);
+  for (let i = 0; i < 5; i++) {
+    const line = g[i];
+    for (let j = 0; j < 7; j++) if (line & (1 << j)) setPx(x + i, y + j, col);
+  }
+}
+function drawStr(x, y, s, col) {
+  for (const ch of s) { drawChar(x, y, ch, col); x += 6; }
+}
+function drawCharBold(x, y, ch, col) {
+  const g = getGlyph(ch);
+  for (let i = 0; i < 5; i++) {
+    const line = g[i];
+    for (let j = 0; j < 7; j++) {
+      if (line & (1 << j)) {
+        const px = x + i * 2, py = y + j * 2;
+        setPx(px, py, col); setPx(px + 1, py, col);
+        setPx(px, py + 1, col); setPx(px + 1, py + 1, col);
+      }
+    }
+  }
+}
+function drawColon(x, y, col) {
+  setPx(x, y, col); setPx(x + 1, y, col); setPx(x, y + 1, col); setPx(x + 1, y + 1, col);
+  setPx(x, y + 4, col); setPx(x + 1, y + 4, col); setPx(x, y + 5, col); setPx(x + 1, y + 5, col);
+}
+function borderPos(i) {
+  i = ((i % 188) + 188) % 188;
+  if (i < 64) return [i, 0];
+  if (i < 95) return [63, i - 63];
+  if (i < 158) return [63 - (i - 94), 31];
+  return [0, 31 - (i - 157)];
+}
+function flushCanvas() {
+  const cv = $('ledCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#050608';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const step = 10;
+  for (let y = 0; y < 32; y++) {
+    const cy = y * step + 5;
+    for (let x = 0; x < 64; x++) {
+      const cx = x * step + 5;
+      const col = FB[y * 64 + x];
+      if (!col) {
+        ctx.fillStyle = '#14171f';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.save();
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+}
 
 let client = null, topicCmd = '', topicSt = '', state = { mode: 0, time: '--:--:--', date: '--/--', lunar: '--/--', sw: 0, swRun: 0, cd: 0, cdRun: 0, cdDone: 0, syncTs: 0, msg1: '', msg2: '', msg3: '', c1: '#00ff00', c2: '#00ffff', c3: '#ffffff', ver: '' };
 let ghInfo = null;
@@ -186,55 +260,89 @@ function renderLed() {
   const now = Date.now();
   const elapsed = state.syncTs ? (now - state.syncTs) : 0;
   for (let i = 0; i < 4; i++) $('m' + i).classList.toggle('active', state.mode === i);
-
-  if (state.mode === 1) {
-    $('ledClock').style.display = 'none';
-    $('ledMsg').style.display = 'flex';
-    $('ledSnake').style.display = 'none';
-    $('pm1').textContent = state.msg1 || ' '; $('pm1').style.color = state.c1;
-    $('pm2').textContent = state.msg2 || ' '; $('pm2').style.color = state.c2;
-    $('pm3').textContent = state.msg3 || ' '; $('pm3').style.color = state.c3;
-    return;
-  }
-
-  $('ledClock').style.display = 'block';
-  $('ledMsg').style.display = 'none';
+  clearFb();
 
   if (state.mode === 0) {
-    $('ledSnake').style.display = 'block';
     const parts = (state.time || '00:00:00').split(':');
-    const hh = String(+(parts[0] || 0)).padStart(2, '0');
-    const mm = String(+(parts[1] || 0)).padStart(2, '0');
-    const ss = +(parts[2] || 0);
-    const sep = (Math.floor(now / 500) % 2 === 0) ? ':' : ' ';
-    $('ledBig').textContent = `${hh}${sep}${mm}`;
-    $('ledBig').style.color = '#22c55e';
+    const hh = +(parts[0] || 0), mm = +(parts[1] || 0), ss = +(parts[2] || 0);
+    const phase = Math.min(5, Math.floor(ss / 10));
+    const snakeLen = phase + 1;
+    const rev = (phase % 2 === 1);
+    const raw = Math.floor(((now % 2500) * 188) / 2500);
+    const base = rev ? (188 - raw) : raw;
+    const sc = SNAKE_COLORS[phase];
+    for (let t = 0; t < snakeLen; t++) {
+      const [x1, y1] = borderPos(rev ? base + t : base - t);
+      const [x2, y2] = borderPos(rev ? base + 94 + t : base + 94 - t);
+      setPx(x1, y1, sc); setPx(x2, y2, sc);
+    }
+    const g = '#00ff33';
+    drawCharBold(7, 4, String(Math.floor(hh / 10)), g);
+    drawCharBold(18, 4, String(hh % 10), g);
+    if (Math.floor(now / 500) % 2 === 0) drawColon(30, 8, g);
+    drawCharBold(34, 4, String(Math.floor(mm / 10)), g);
+    drawCharBold(45, 4, String(mm % 10), g);
+
     const showSolar = (Math.floor(now / 3000) % 2 === 0);
-    $('ledSub').textContent = showSolar ? `DƯƠNG ${state.date}` : `ÂM LỊCH ${state.lunar}`;
-    $('ledSub').style.color = showSolar ? '#facc15' : '#22d3ee';
-    $('ledSnake').style.borderColor = SNAKE_COLORS[Math.min(5, Math.floor(ss / 10))];
+    const dParts = (state.date || '--/--/--').split('/');
+    const txt = showSolar ? `${dParts[0] || '--'}/${dParts[1] || '--'}` : `AL ${state.lunar || '--/--'}`;
+    const tw = txt.length * 6 - 1;
+    drawStr(Math.max(1, Math.floor((64 - tw) / 2)), 22, txt, showSolar ? '#ffff00' : '#00ffff');
+  } else if (state.mode === 1) {
+    const l1 = state.msg1 || '', l2 = state.msg2 || '', l3 = state.msg3 || '';
+    drawStr(Math.floor((64 - l1.length * 6) / 2), 2, l1, state.c1);
+    const w2 = l2.length * 6;
+    if (w2 <= 64) {
+      drawStr(Math.floor((64 - w2) / 2), 12, l2, state.c2);
+    } else {
+      if (now - lastScrollTs > 45) {
+        lastScrollTs = now; scrollX2--;
+        if (scrollX2 < -w2) scrollX2 = 64;
+      }
+      drawStr(scrollX2, 12, l2, state.c2);
+    }
+    drawStr(Math.floor((64 - l3.length * 6) / 2), 22, l3, state.c3);
   } else if (state.mode === 2) {
-    $('ledSnake').style.display = 'none';
-    const cur = state.sw + (state.swRun ? elapsed : 0);
-    $('ledBig').textContent = fmtMs(cur, false);
-    $('ledBig').style.color = state.swRun ? '#22c55e' : '#ef4444';
-    $('ledSub').textContent = `STOPWATCH ${fmtMs(cur, true).slice(-3)}`;
-    $('ledSub').style.color = '#22d3ee';
+    drawStr(5, 1, 'STOPWATCH', '#00ffff');
+    hLine(0, 9, 64, '#ff2020');
+    const cur = Math.max(0, state.sw + (state.swRun ? elapsed : 0));
+    const mn = Math.floor(cur / 60000) % 60, sc = Math.floor(cur / 1000) % 60;
+    const cs = String(Math.floor((cur % 1000) / 10)).padStart(2, '0');
+    const col = state.swRun ? '#00ff33' : '#ff2020';
+    drawCharBold(7, 11, String(Math.floor(mn / 10)), col);
+    drawCharBold(18, 11, String(mn % 10), col);
+    drawColon(30, 15, col);
+    drawCharBold(34, 11, String(Math.floor(sc / 10)), col);
+    drawCharBold(45, 11, String(sc % 10), col);
+    drawStr(46, 25, '.' + cs, '#ffff00');
   } else if (state.mode === 3) {
-    $('ledSnake').style.display = 'none';
     if (state.cdDone) {
-      $('ledBig').textContent = (Math.floor(now / 1000) % 2 === 0) ? '00:00' : '     ';
-      $('ledBig').style.color = '#ef4444';
-      $('ledSub').textContent = 'HẾT GIỜ!';
-      $('ledSub').style.color = '#ef4444';
+      if (Math.floor(now / 1000) % 2 === 0) {
+        drawCharBold(7, 9, '0', '#ff2020'); drawCharBold(18, 9, '0', '#ff2020');
+        drawColon(30, 13, '#ff2020');
+        drawCharBold(34, 9, '0', '#ff2020'); drawCharBold(45, 9, '0', '#ff2020');
+      }
+    } else if (!state.cdRun && state.cd === 0) {
+      drawStr(5, 1, 'COUNTDOWN', '#ff00ff');
+      hLine(0, 9, 64, '#00ff33');
+      const cm = +($('cdm').value || 5);
+      drawCharBold(7, 12, String(Math.floor(cm / 10)), '#00ff33');
+      drawCharBold(18, 12, String(cm % 10), '#00ff33');
+      drawColon(30, 16, '#00ff33');
+      drawCharBold(34, 12, '0', '#00ff33');
+      drawCharBold(45, 12, '0', '#00ff33');
     } else {
       const rem = Math.max(0, state.cd - (state.cdRun ? elapsed : 0));
-      $('ledBig').textContent = fmtMs(rem, false);
-      $('ledBig').style.color = state.cdRun ? '#facc15' : '#22c55e';
-      $('ledSub').textContent = state.cdRun ? 'ĐANG ĐẾM NGƯỢC' : 'CHỜ BẮT ĐẦU';
-      $('ledSub').style.color = '#a855f7';
+      const rm = Math.floor(rem / 60000) % 100, rs = Math.floor(rem / 1000) % 60;
+      const col = rem > 30000 ? '#ffff00' : '#ff2020';
+      drawCharBold(7, 9, String(Math.floor(rm / 10)), col);
+      drawCharBold(18, 9, String(rm % 10), col);
+      if (Math.floor(now / 500) % 2 === 0) drawColon(30, 13, col);
+      drawCharBold(34, 9, String(Math.floor(rs / 10)), col);
+      drawCharBold(45, 9, String(rs % 10), col);
     }
   }
+  flushCanvas();
 }
 
 function compareVer(a, b) {
