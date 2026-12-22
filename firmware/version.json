@@ -1,1 +1,1 @@
-{"version":"1.2.3","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Marquee sieu muot: atomic buffer swap (het xe hinh), dong bo toc do ve/cuon, giam MQTT jitter"}
+{"version":"1.2.4","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Chong bong doi ngang marquee: dong bo VSYNC (scan_line==0) + toc do em mat (75/50/30ms)"}
