@@ -1,1 +1,1 @@
-{"version":"1.2.2","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Test live GitHub HTTPS OTA (v1.2.1 -> v1.2.2)"}
+{"version":"1.2.3","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Marquee sieu muot: atomic buffer swap (het xe hinh), dong bo toc do ve/cuon, giam MQTT jitter"}

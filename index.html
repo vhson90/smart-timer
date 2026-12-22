@@ -354,7 +354,7 @@ function renderLed() {
     const tw = txt.length * 6 - 1;
     drawStr(Math.max(1, Math.floor((64 - tw) / 2)), 22, txt, showSolar ? '#00ffff' : '#ffff00');
   } else if (state.mode === 1) {
-    const spdIv = state.mspd === 0 ? 60 : (state.mspd === 2 ? 18 : 35);
+    const spdIv = state.mspd === 0 ? 55 : (state.mspd === 2 ? 22 : 35);
     if (state.mstyle === 1) {
       const txt = state.msg2 || state.msg1 || '';
       const w = vnLargeWidth(txt);
