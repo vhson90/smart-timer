@@ -3,141 +3,365 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart P5 Clock • Remote (4G/5G)</title>
+<title>Smart P5 Clock • Pro Remote</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
-:root{--bg:#0d1117;--card:#161b22;--bd:#30363d;--p:#58a6ff;--g:#2ea043;--r:#f85149;--t:#e6edf3;--m:#8b949e}
+:root{--bg:#070b14;--card:rgba(19,27,46,.88);--bd:rgba(148,163,184,.16);--p:#38bdf8;--p2:#6366f1;--g:#22c55e;--r:#ef4444;--y:#f59e0b;--t:#f1f5f9;--m:#94a3b8;--led-bg:#050608}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--t);padding:14px;display:flex;justify-content:center}
-.wrap{width:100%;max-width:480px}
-h1{margin:6px 0 4px;font-size:1.3rem;color:var(--p);text-align:center}
-.sub{text-align:center;color:var(--m);font-size:.8rem;margin-bottom:12px}
-.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600;background:#30363d;color:#fff;margin-left:6px}
-.badge.on{background:var(--g)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
-.card h2{margin:0 0 10px;font-size:.95rem;color:#c9d1d9}
-.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-input[type=text],input[type=number]{width:100%;background:#0d1117;border:1px solid var(--bd);color:var(--t);padding:10px;border-radius:8px;font-size:.9rem}
-input[type=color]{width:42px;height:38px;border:none;background:none;padding:0;cursor:pointer;flex-shrink:0}
-button{padding:10px 12px;border:none;border-radius:8px;font-weight:600;font-size:.85rem;cursor:pointer;color:#fff;background:var(--p);width:100%}
-button:active{transform:scale(.98)}
-.bg{background:var(--g)}.br{background:var(--r)}.bs{background:#30363d}
-.stat{font-family:monospace;font-size:.8rem;background:#0d1117;border:1px solid var(--bd);border-radius:8px;padding:8px;color:#7ee787;word-break:break-word}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 20% 0%,#172554 0%,var(--bg) 52%);color:var(--t);min-height:100vh;padding:16px 12px 36px;display:flex;justify-content:center}
+.app{width:100%;max-width:760px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.brand h1{margin:0;font-size:1.25rem;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.brand p{margin:2px 0 0;font-size:.78rem;color:var(--m)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.on{background:rgba(34,197,94,.15);color:#86efac;border-color:rgba(34,197,94,.38)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:15px;margin-bottom:12px;backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.card h2{margin:0;font-size:.88rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#cbd5e1}
+.led-wrap{background:linear-gradient(180deg,#0f172a,#020617);border:2px solid #1e293b;border-radius:14px;padding:10px;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
+#led{width:100%;aspect-ratio:2/1;background:var(--led-bg);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;font-family:'Courier New',monospace}
+#led::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:6px 6px;pointer-events:none}
+#ledSnake{position:absolute;inset:3px;border-radius:4px;border:2px solid rgba(56,189,248,.45);pointer-events:none;transition:border-color .4s}
+.led-big{font-size:clamp(2.2rem,8.5vw,3.6rem);font-weight:900;letter-spacing:4px;color:#22c55e;text-shadow:0 0 14px currentColor;line-height:1;z-index:1}
+.led-sub{font-size:clamp(.82rem,2.8vw,1.1rem);font-weight:700;letter-spacing:2px;margin-top:8px;color:#facc15;text-shadow:0 0 8px currentColor;z-index:1}
+.led-msg{width:100%;padding:0 12px;display:flex;flex-direction:column;gap:6px;text-align:center;z-index:1}
+.led-msg div{font-size:clamp(.88rem,3vw,1.2rem);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 9px currentColor}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-family:monospace;font-size:.73rem;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid var(--bd);color:#cbd5e1}
+.chip b{color:var(--p)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{background:rgba(15,23,42,.85);border:1px solid var(--bd);color:#cbd5e1;padding:10px 6px;border-radius:10px;font-size:.8rem;font-weight:700;cursor:pointer;transition:.15s}
+.seg button.active{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(56,189,248,.3)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.btn{padding:10px 12px;border:none;border-radius:10px;font-weight:700;font-size:.83rem;cursor:pointer;color:#fff;background:var(--p);width:100%;transition:.15s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.98)}
+.bg{background:var(--g)}.br{background:var(--r)}.by{background:var(--y);color:#111}.bs{background:#1e293b;border:1px solid var(--bd)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.presets button{width:auto;padding:5px 9px;font-size:.75rem;border-radius:8px;background:#0f172a;border:1px solid var(--bd);color:#cbd5e1;cursor:pointer}
+.presets button:hover{border-color:var(--p);color:#fff}
+input[type=text],input[type=number]{width:100%;background:#090e1a;border:1px solid var(--bd);color:var(--t);padding:9px 10px;border-radius:9px;font-size:.88rem;outline:none}
+input[type=text]:focus,input[type=number]:focus{border-color:var(--p)}
+input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;cursor:pointer;flex-shrink:0}
+.ota-box{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#090e1a;border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px;font-size:.82rem;flex-wrap:wrap}
+.ota-new{color:#4ade80;font-weight:700}
+.log{background:#05080f;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-family:monospace;font-size:.73rem;color:#94a3b8;max-height:110px;overflow:auto;line-height:1.45}
+.log div{border-bottom:1px solid rgba(255,255,255,.04);padding:2px 0}
+.log .ok{color:#4ade80}.log .warn{color:#fbbf24}.log .err{color:#f87171}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>SMART P5 CLOCK <span id="b" class="badge">OFFLINE</span></h1>
-  <div class="sub">Điều khiển từ xa qua 4G / 5G / mọi WiFi (MQTT WSS)</div>
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <h1>⏱ Smart P5 Clock</h1>
+      <p>Realtime Cloud Dashboard • GitHub OTA • 4G/5G Ready</p>
+    </div>
+    <div id="connPill" class="pill"><span class="dot"></span><span id="connTxt">OFFLINE</span></div>
+  </div>
 
   <div class="card">
-    <h2>Thiết bị</h2>
+    <div class="card-head">
+      <h2>Màn hình LED trực tiếp (64×32)</h2>
+      <span style="font-size:.74rem;color:var(--m)" id="lastSeen">Chưa có dữ liệu</span>
+    </div>
+    <div class="led-wrap">
+      <div id="led">
+        <div id="ledSnake"></div>
+        <div id="ledClock">
+          <div class="led-big" id="ledBig">--:--</div>
+          <div class="led-sub" id="ledSub">--/-- • AL --/--</div>
+        </div>
+        <div id="ledMsg" class="led-msg" style="display:none">
+          <div id="pm1" style="color:#00ff00">Xin chào!</div>
+          <div id="pm2" style="color:#00ffff">Smart Clock P5</div>
+          <div id="pm3" style="color:#ffffff">OTA Ready</div>
+        </div>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip">ID: <b id="cId">679783</b></div>
+      <div class="chip">IP: <b id="cIp">—</b></div>
+      <div class="chip">FW: <b id="cVer">—</b></div>
+      <div class="chip">RST: <b id="cRst">—</b></div>
+      <div class="chip">MODE: <b id="cMode">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Chế độ hiển thị</h2><button class="bs" style="width:auto;padding:5px 10px;font-size:.74rem" onclick="send('status')">↻ Làm mới</button></div>
+    <div class="seg">
+      <button id="m0" onclick="send('mode_clock')">🕒 Đồng hồ</button>
+      <button id="m1" onclick="send('mode_msg')">💬 Tin nhắn</button>
+      <button id="m2" onclick="send('mode_sw')">⏱ Bấm giờ</button>
+      <button id="m3" onclick="send('mode_cd')">⏳ Đếm ngược</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>Stopwatch & Countdown</h2></div>
+      <div class="row">
+        <button class="btn bg" onclick="send('sw_start')">▶ SW Start</button>
+        <button class="btn br" onclick="send('sw_stop')">⏸ SW Stop</button>
+        <button class="btn bs" onclick="send('sw_reset')">↺</button>
+      </div>
+      <div style="height:1px;background:var(--bd);margin:10px 0"></div>
+      <div class="presets">
+        <button onclick="setCd(1)">1p</button><button onclick="setCd(3)">3p</button><button onclick="setCd(5)">5p</button>
+        <button onclick="setCd(10)">10p</button><button onclick="setCd(15)">15p</button><button onclick="setCd(20)">20p</button>
+        <button onclick="setCd(25)">25p</button><button onclick="setCd(30)">30p</button>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <input type="number" id="cdm" min="1" max="99" value="5" style="width:76px">
+        <button class="btn bg" onclick="send('cd_start:'+($('cdm').value||5))">▶ CD Start</button>
+        <button class="btn br" style="width:78px" onclick="send('cd_stop')">Stop</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Tin nhắn Tiếng Việt</h2></div>
+      <div class="row"><input type="text" id="l1" placeholder="Dòng 1"><input type="color" id="c1" value="#00ff00"></div>
+      <div class="row"><input type="text" id="l2" placeholder="Dòng 2 (chạy)"><input type="color" id="c2" value="#00ffff"></div>
+      <div class="row"><input type="text" id="l3" placeholder="Dòng 3"><input type="color" id="c3" value="#ffffff"></div>
+      <button class="btn" onclick="sendMsg()">Gửi lên bảng LED</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Firmware OTA từ GitHub</h2><button class="bs" style="width:auto;padding:5px 10px;font-size:.74rem" onclick="checkGithub()">Kiểm tra bản mới</button></div>
+    <div class="ota-box">
+      <div>Hiện tại: <b id="fwCur">—</b> • Mới nhất GitHub: <b id="fwLat">Đang kiểm tra...</b><div id="fwNote" style="font-size:.75rem;color:var(--m);margin-top:3px"></div></div>
+      <div id="fwBadge"></div>
+    </div>
     <div class="row">
-      <input type="text" id="devId" value="679783" placeholder="Device ID (6 ký tự hex)">
-      <button class="bs" style="width:110px" onclick="connect()">Kết nối</button>
+      <button class="btn by" onclick="otaGithub()">🚀 Cập nhật OTA từ GitHub</button>
+      <button class="btn bg" onclick="syncTime()">⌚ Đồng bộ giờ</button>
     </div>
-    <div id="st" class="stat">Chưa nhận trạng thái...</div>
-  </div>
-
-  <div class="card">
-    <h2>Chế độ</h2>
-    <div class="grid">
-      <button onclick="send('mode_clock')">Đồng hồ</button>
-      <button class="bs" onclick="send('mode_msg')">Tin nhắn</button>
-      <button class="bs" onclick="send('mode_sw')">Bấm giờ</button>
-      <button class="bs" onclick="send('mode_cd')">Đếm ngược</button>
+    <div class="row" style="margin-bottom:0">
+      <input type="text" id="devId" value="679783" placeholder="Device ID" style="max-width:130px">
+      <button class="btn bs" style="width:auto;padding:9px 14px" onclick="connect()">Kết nối lại ID</button>
     </div>
   </div>
 
   <div class="card">
-    <h2>Stopwatch / Countdown</h2>
-    <div class="grid" style="margin-bottom:8px">
-      <button class="bg" onclick="send('sw_start')">SW Start</button>
-      <button class="br" onclick="send('sw_stop')">SW Stop</button>
-    </div>
-    <button class="bs" style="margin-bottom:10px" onclick="send('sw_reset')">SW Reset</button>
-    <div class="row">
-      <input type="number" id="cdm" min="1" max="99" value="5" style="width:90px">
-      <button class="bg" onclick="send('cd_start:'+document.getElementById('cdm').value)">CD Start</button>
-      <button class="br" onclick="send('cd_stop')">CD Stop</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Tin nhắn (Tiếng Việt)</h2>
-    <div class="row"><input type="text" id="l1" placeholder="Dòng 1"><input type="color" id="c1" value="#00ff00"></div>
-    <div class="row"><input type="text" id="l2" placeholder="Dòng 2 (chạy)"><input type="color" id="c2" value="#00ffff"></div>
-    <div class="row"><input type="text" id="l3" placeholder="Dòng 3"><input type="color" id="c3" value="#ffffff"></div>
-    <button onclick="sendMsg()">Cập nhật tin nhắn</button>
-  </div>
-
-  <div class="card">
-    <h2>Thời gian</h2>
-    <button class="bg" onclick="syncTime()">Đồng bộ giờ điện thoại / PC</button>
+    <div class="card-head"><h2>Nhật ký Realtime</h2><button class="bs" style="width:auto;padding:4px 9px;font-size:.72rem" onclick="$('log').innerHTML=''">Xóa</button></div>
+    <div id="log" class="log"></div>
   </div>
 </div>
 
 <script>
 const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const VERSION_URL = 'https://vhson90.github.io/smart-timer/firmware/version.json';
 const MODES = ['CLOCK','MESSAGE','STOPWATCH','COUNTDOWN'];
-let client = null, topicCmd = '', topicSt = '';
+const SNAKE_COLORS = ['#00ffff','#ff00ff','#facc15','#ef4444','#22c55e','#3b82f6'];
 const $ = id => document.getElementById(id);
+
+let client = null, topicCmd = '', topicSt = '', state = { mode: 0, time: '--:--:--', date: '--/--', lunar: '--/--', sw: 0, swRun: 0, cd: 0, cdRun: 0, cdDone: 0, syncTs: 0, msg1: '', msg2: '', msg3: '', c1: '#00ff00', c2: '#00ffff', c3: '#ffffff', ver: '' };
+let ghInfo = null;
+
+function log(msg, cls='') {
+  const d = new Date().toLocaleTimeString('vi-VN');
+  const el = document.createElement('div');
+  if (cls) el.className = cls;
+  el.textContent = `[${d}] ${msg}`;
+  $('log').prepend(el);
+  if ($('log').children.length > 40) $('log').lastChild.remove();
+}
+
+function setCd(m) { $('cdm').value = m; }
+
+function fmtMs(ms, showCs=false) {
+  ms = Math.max(0, Math.floor(ms));
+  const mm = String(Math.floor(ms / 60000) % 100).padStart(2, '0');
+  const ss = String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  if (!showCs) return `${mm}:${ss}`;
+  const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+  return `${mm}:${ss}.${cs}`;
+}
+
+function renderLed() {
+  const now = Date.now();
+  const elapsed = state.syncTs ? (now - state.syncTs) : 0;
+  for (let i = 0; i < 4; i++) $('m' + i).classList.toggle('active', state.mode === i);
+
+  if (state.mode === 1) {
+    $('ledClock').style.display = 'none';
+    $('ledMsg').style.display = 'flex';
+    $('ledSnake').style.display = 'none';
+    $('pm1').textContent = state.msg1 || ' '; $('pm1').style.color = state.c1;
+    $('pm2').textContent = state.msg2 || ' '; $('pm2').style.color = state.c2;
+    $('pm3').textContent = state.msg3 || ' '; $('pm3').style.color = state.c3;
+    return;
+  }
+
+  $('ledClock').style.display = 'block';
+  $('ledMsg').style.display = 'none';
+
+  if (state.mode === 0) {
+    $('ledSnake').style.display = 'block';
+    const parts = (state.time || '00:00:00').split(':');
+    const hh = String(+(parts[0] || 0)).padStart(2, '0');
+    const mm = String(+(parts[1] || 0)).padStart(2, '0');
+    const ss = +(parts[2] || 0);
+    const sep = (Math.floor(now / 500) % 2 === 0) ? ':' : ' ';
+    $('ledBig').textContent = `${hh}${sep}${mm}`;
+    $('ledBig').style.color = '#22c55e';
+    const showSolar = (Math.floor(now / 3000) % 2 === 0);
+    $('ledSub').textContent = showSolar ? `DƯƠNG ${state.date}` : `ÂM LỊCH ${state.lunar}`;
+    $('ledSub').style.color = showSolar ? '#facc15' : '#22d3ee';
+    $('ledSnake').style.borderColor = SNAKE_COLORS[Math.min(5, Math.floor(ss / 10))];
+  } else if (state.mode === 2) {
+    $('ledSnake').style.display = 'none';
+    const cur = state.sw + (state.swRun ? elapsed : 0);
+    $('ledBig').textContent = fmtMs(cur, false);
+    $('ledBig').style.color = state.swRun ? '#22c55e' : '#ef4444';
+    $('ledSub').textContent = `STOPWATCH ${fmtMs(cur, true).slice(-3)}`;
+    $('ledSub').style.color = '#22d3ee';
+  } else if (state.mode === 3) {
+    $('ledSnake').style.display = 'none';
+    if (state.cdDone) {
+      $('ledBig').textContent = (Math.floor(now / 1000) % 2 === 0) ? '00:00' : '     ';
+      $('ledBig').style.color = '#ef4444';
+      $('ledSub').textContent = 'HẾT GIỜ!';
+      $('ledSub').style.color = '#ef4444';
+    } else {
+      const rem = Math.max(0, state.cd - (state.cdRun ? elapsed : 0));
+      $('ledBig').textContent = fmtMs(rem, false);
+      $('ledBig').style.color = state.cdRun ? '#facc15' : '#22c55e';
+      $('ledSub').textContent = state.cdRun ? 'ĐANG ĐẾM NGƯỢC' : 'CHỜ BẮT ĐẦU';
+      $('ledSub').style.color = '#a855f7';
+    }
+  }
+}
+
+function compareVer(a, b) {
+  const pa = (a || '0').split('.').map(Number), pb = (b || '0').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+
+function updateOtaBadge() {
+  if (!ghInfo || !state.ver) return;
+  const cmp = compareVer(ghInfo.version, state.ver);
+  $('fwBadge').innerHTML = cmp > 0
+    ? '<span class="ota-new">● Có bản mới!</span>'
+    : '<span style="color:#94a3b8;font-size:.78rem">✓ Đã mới nhất</span>';
+}
+
+async function checkGithub() {
+  try {
+    const r = await fetch(VERSION_URL + '?t=' + Date.now());
+    ghInfo = await r.json();
+    $('fwLat').textContent = 'v' + ghInfo.version;
+    $('fwNote').textContent = ghInfo.notes || '';
+    updateOtaBadge();
+    log('GitHub version: v' + ghInfo.version, 'ok');
+  } catch (e) {
+    $('fwLat').textContent = 'Chưa có file';
+    log('Không đọc được version.json trên GitHub', 'warn');
+  }
+}
 
 function connect() {
   const id = $('devId').value.trim().toUpperCase();
   if (!id) return;
   localStorage.setItem('p5_devid', id);
+  $('cId').textContent = id;
   if (client) { try { client.end(true); } catch (e) {} }
   topicCmd = `p5clock/${id}/cmd`;
   topicSt = `p5clock/${id}/status`;
-  $('b').textContent = 'CONNECTING';
-  $('b').classList.remove('on');
+  $('connTxt').textContent = 'CONNECTING';
+  $('connPill').classList.remove('on');
 
-  client = mqtt.connect(BROKER, { clientId: 'web-' + Math.random().toString(16).slice(2, 10) });
+  client = mqtt.connect(BROKER, { clientId: 'p5web-' + Math.random().toString(16).slice(2, 10) });
   client.on('connect', () => {
-    $('b').textContent = 'ONLINE';
-    $('b').classList.add('on');
+    $('connTxt').textContent = 'ONLINE';
+    $('connPill').classList.add('on');
     client.subscribe(topicSt);
     send('status');
+    log('Đã kết nối MQTT Cloud (' + id + ')', 'ok');
   });
-  client.on('close', () => { $('b').textContent = 'OFFLINE'; $('b').classList.remove('on'); });
+  client.on('close', () => {
+    $('connTxt').textContent = 'OFFLINE';
+    $('connPill').classList.remove('on');
+  });
   client.on('message', (t, msg) => {
     if (t !== topicSt) return;
     const s = msg.toString();
-    const map = {};
-    s.split('|').forEach(p => { const i = p.indexOf(':'); if (i > 0) map[p.slice(0, i)] = p.slice(i + 1); });
-    $('st').textContent = `MODE: ${MODES[+map.MODE] || map.MODE} | ${map.TIME || ''} | ${map.DATE || ''} (AL ${map.LUNAR || ''}) | IP: ${map.IP || ''}${map.RST ? ' | RST: ' + map.RST : ''}`;
-    if (!$('l1').dataset.loaded && map.MSG1 !== undefined) {
-      $('l1').value = map.MSG1 || ''; $('l2').value = map.MSG2 || ''; $('l3').value = map.MSG3 || '';
+    if (s.startsWith('OTA:')) {
+      log(s, s.includes('FAILED') ? 'err' : 'warn');
+      return;
+    }
+    const m = {};
+    s.split('|').forEach(p => { const i = p.indexOf(':'); if (i > 0) m[p.slice(0, i)] = p.slice(i + 1); });
+    state.mode = +(m.MODE || 0);
+    state.time = m.TIME || state.time;
+    state.date = m.DATE || state.date;
+    state.lunar = m.LUNAR || state.lunar;
+    state.sw = +(m.SW || 0);
+    state.swRun = +(m.SWRUN || 0);
+    state.cd = +(m.CD || 0);
+    state.cdRun = +(m.CDRUN || 0);
+    state.cdDone = +(m.CDDONE || 0);
+    state.msg1 = m.MSG1 ?? state.msg1;
+    state.msg2 = m.MSG2 ?? state.msg2;
+    state.msg3 = m.MSG3 ?? state.msg3;
+    if (m.C1) state.c1 = m.C1;
+    if (m.C2) state.c2 = m.C2;
+    if (m.C3) state.c3 = m.C3;
+    state.ver = m.VER || state.ver || '1.0.0';
+    state.syncTs = Date.now();
+
+    $('cIp').textContent = m.IP || '—';
+    $('cVer').textContent = 'v' + state.ver;
+    $('fwCur').textContent = 'v' + state.ver;
+    $('cRst').textContent = m.RST || '—';
+    $('cMode').textContent = MODES[state.mode] || state.mode;
+    $('lastSeen').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+    updateOtaBadge();
+
+    if (!$('l1').dataset.loaded && m.MSG1 !== undefined) {
+      $('l1').value = m.MSG1; $('l2').value = m.MSG2 || ''; $('l3').value = m.MSG3 || '';
+      if (m.C1) $('c1').value = m.C1; if (m.C2) $('c2').value = m.C2; if (m.C3) $('c3').value = m.C3;
       $('l1').dataset.loaded = '1';
     }
+    renderLed();
   });
 }
 
 function send(cmd) {
-  if (!client || !client.connected) return alert('Chưa kết nối MQTT!');
+  if (!client || !client.connected) { log('Chưa kết nối MQTT!', 'err'); return; }
   client.publish(topicCmd, cmd);
+  if (cmd !== 'status') log('OUT → ' + cmd);
 }
 
 function sendMsg() {
-  send('msg1:' + $('l1').value);
-  setTimeout(() => send('c1:' + $('c1').value), 120);
-  setTimeout(() => send('msg2:' + $('l2').value), 240);
-  setTimeout(() => send('c2:' + $('c2').value), 360);
-  setTimeout(() => send('msg3:' + $('l3').value), 480);
-  setTimeout(() => send('c3:' + $('c3').value), 600);
+  const cmds = ['msg1:'+$('l1').value, 'c1:'+$('c1').value, 'msg2:'+$('l2').value, 'c2:'+$('c2').value, 'msg3:'+$('l3').value, 'c3:'+$('c3').value];
+  cmds.forEach((c, i) => setTimeout(() => send(c), i * 110));
 }
 
 function syncTime() {
   const d = new Date();
-  const t = [d.getSeconds(), d.getMinutes(), d.getHours(), d.getDay()+1, d.getDate(), d.getMonth()+1, d.getFullYear()-2000].join(',');
-  send('time:' + t);
+  send('time:' + [d.getSeconds(), d.getMinutes(), d.getHours(), d.getDay()+1, d.getDate(), d.getMonth()+1, d.getFullYear()-2000].join(','));
+}
+
+function otaGithub() {
+  const url = (ghInfo && ghInfo.bin) ? ghInfo.bin : 'https://vhson90.github.io/smart-timer/firmware/latest.bin';
+  if (!confirm(`Cập nhật firmware OTA từ GitHub?\n${url}\n\nĐồng hồ sẽ tạm tắt LED ~10–20 giây rồi tự khởi động lại.`)) return;
+  send('ota:' + url);
+  log('Đã gửi lệnh OTA từ GitHub...', 'warn');
 }
 
 const saved = localStorage.getItem('p5_devid');
 if (saved) $('devId').value = saved;
 connect();
+checkGithub();
+setInterval(renderLed, 120);
 </script>
 </body>
 </html>
