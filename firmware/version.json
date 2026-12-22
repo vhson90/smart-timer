@@ -1,1 +1,1 @@
-{"version":"1.2.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Countdown phut:giay (MM:SS) + Font TV lon 24px marquee + toc do chay chu"}
+{"version":"1.2.1","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Fix GitHub Pages BearSSL HTTPS OTA + heap debug + VN 24px marquee + MM:SS"}
