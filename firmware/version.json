@@ -1,1 +1,1 @@
-{"version":"1.2.1","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Fix GitHub Pages BearSSL HTTPS OTA + heap debug + VN 24px marquee + MM:SS"}
+{"version":"1.2.2","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Test live GitHub HTTPS OTA (v1.2.1 -> v1.2.2)"}
