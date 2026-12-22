@@ -1,1 +1,1 @@
-{"version":"1.8.2","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Fix AP Smart Clock cham/tu choi ket noi: chi retry STA khi softAPgetStationNum==0, gian 25s, AP len tuc thi"}
+{"version":"1.9.0","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Quet WiFi bat dong bo (async smart-scan): bat ngay SSID moi nhat co song trong ~3-5s"}
