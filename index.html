@@ -68,6 +68,8 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
       <div class="chip">ID: <b id="cId">679783</b></div>
       <div class="chip">IP: <b id="cIp">—</b></div>
       <div class="chip">FW: <b id="cVer">—</b></div>
+      <div class="chip">HEAP: <b id="cHeap">—</b></div>
+      <div class="chip">LOOP: <b id="cLoop">—</b></div>
       <div class="chip">RST: <b id="cRst">—</b></div>
       <div class="chip">MODE: <b id="cMode">—</b></div>
     </div>
@@ -510,6 +512,8 @@ function connect() {
     $('cIp').textContent = m.IP || '—';
     $('cVer').textContent = 'v' + state.ver;
     $('fwCur').textContent = 'v' + state.ver;
+    $('cHeap').textContent = m.HEAP ? (Math.round(+m.HEAP / 1024) + 'KB') : '—';
+    $('cLoop').textContent = m.LOOP !== undefined ? (m.LOOP + 'ms') : '—';
     $('cRst').textContent = m.RST || '—';
     $('cMode').textContent = MODES[state.mode] || state.mode;
     $('lastSeen').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');

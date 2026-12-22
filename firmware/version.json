@@ -1,1 +1,1 @@
-{"version":"1.2.4","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Chong bong doi ngang marquee: dong bo VSYNC (scan_line==0) + toc do em mat (75/50/30ms)"}
+{"version":"1.2.5","bin":"https://vhson90.github.io/smart-timer/firmware/latest.bin","notes":"Fix Hardware Watchdog (bo busy-wait & noInterrupts) + Realtime HEAP/LOOP telemetry"}
