@@ -19,6 +19,9 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:ra
 .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:15px;margin-bottom:12px;backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.35)}
 .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
 .card h2{margin:0;font-size:.88rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#cbd5e1}
+@media(max-width:480px){body{padding:10px 8px 28px}.card{padding:12px;border-radius:13px}.seg button{padding:9px 4px;font-size:.75rem}.brand h1{font-size:1.1rem}}
+details summary{cursor:pointer;font-size:.82rem;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:.4px;user-select:none}
+details[open] summary{margin-bottom:10px}
 .led-wrap{background:linear-gradient(180deg,#0f172a,#020617);border:2px solid #1e293b;border-radius:14px;padding:10px;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
 #ledCanvas{width:100%;aspect-ratio:2/1;display:block;border-radius:8px;background:#050608;image-rendering:auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -51,28 +54,18 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
   <div class="top">
     <div class="brand">
       <h1>⏱ SMART LED</h1>
-      <p>Realtime Cloud Dashboard • GitHub OTA • 4G/5G Ready</p>
+      <p>Điều khiển từ xa • 4G/5G</p>
     </div>
     <div id="connPill" class="pill"><span class="dot"></span><span id="connTxt">OFFLINE</span></div>
   </div>
 
   <div class="card">
     <div class="card-head">
-      <h2>Màn hình LED trực tiếp (64×32)</h2>
+      <h2>Màn hình trực tiếp</h2>
       <span style="font-size:.74rem;color:var(--m)" id="lastSeen">Chưa có dữ liệu</span>
     </div>
     <div class="led-wrap">
       <canvas id="ledCanvas" width="640" height="320"></canvas>
-    </div>
-    <div class="chips">
-      <div class="chip">ID: <b id="cId">679783</b></div>
-      <div class="chip">IP: <b id="cIp">—</b></div>
-      <div class="chip">FW: <b id="cVer">—</b></div>
-      <div class="chip">HEAP: <b id="cHeap">—</b></div>
-      <div class="chip">LOOP: <b id="cLoop">—</b></div>
-      <div class="chip">ISR: <b id="cIsr">—</b></div>
-      <div class="chip">RST: <b id="cRst">—</b></div>
-      <div class="chip">MODE: <b id="cMode">—</b></div>
     </div>
   </div>
 
@@ -146,8 +139,21 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Nhật ký Realtime</h2><button class="bs" style="width:auto;padding:4px 9px;font-size:.72rem" onclick="$('log').innerHTML=''">Xóa</button></div>
-    <div id="log" class="log"></div>
+    <details>
+      <summary>Thông tin kỹ thuật &amp; Nhật ký</summary>
+      <div class="chips" style="margin-top:0;margin-bottom:10px">
+        <div class="chip">ID: <b id="cId">679783</b></div>
+        <div class="chip">IP: <b id="cIp">—</b></div>
+        <div class="chip">FW: <b id="cVer">—</b></div>
+        <div class="chip">HEAP: <b id="cHeap">—</b></div>
+        <div class="chip">LOOP: <b id="cLoop">—</b></div>
+        <div class="chip">ISR: <b id="cIsr">—</b></div>
+        <div class="chip">RST: <b id="cRst">—</b></div>
+        <div class="chip">MODE: <b id="cMode">—</b></div>
+      </div>
+      <div class="card-head" style="margin-bottom:6px"><h2 style="font-size:.78rem">Nhật ký Realtime</h2><button class="bs" style="width:auto;padding:4px 9px;font-size:.72rem" onclick="$('log').innerHTML=''">Xóa</button></div>
+      <div id="log" class="log"></div>
+    </details>
   </div>
 </div>
 
@@ -472,8 +478,8 @@ function connect() {
 
   client = mqtt.connect(BROKER, { clientId: 'p5web-' + Math.random().toString(16).slice(2, 10) });
   client.on('connect', () => {
-    $('connTxt').textContent = 'ONLINE';
-    $('connPill').classList.add('on');
+    $('connTxt').textContent = 'CHỜ THIẾT BỊ';
+    $('connPill').classList.remove('on');
     client.subscribe(topicSt);
     send('status');
     log('Đã kết nối MQTT Cloud (' + id + ')', 'ok');
@@ -482,7 +488,7 @@ function connect() {
     $('connTxt').textContent = 'OFFLINE';
     $('connPill').classList.remove('on');
   });
-  client.on('message', (t, msg) => {
+  client.on('message', (t, msg, packet) => {
     if (t !== topicSt) return;
     const s = msg.toString();
     if (s.startsWith('OTA:')) {
@@ -510,7 +516,11 @@ function connect() {
     if (m.MSPD !== undefined) state.mspd = +(m.MSPD || 1);
     if (m.MBLINK !== undefined) state.mblink = +(m.MBLINK || 0);
     state.ver = m.VER || state.ver || '1.0.0';
-    state.syncTs = Date.now();
+    if (!packet || !packet.retain) {
+      state.syncTs = Date.now();
+      $('connTxt').textContent = 'ONLINE';
+      $('connPill').classList.add('on');
+    }
 
     $('cIp').textContent = m.IP || '—';
     $('cVer').textContent = 'v' + state.ver;
@@ -567,6 +577,16 @@ if (saved) $('devId').value = saved;
 connect();
 checkGithub();
 setInterval(renderLed, 120);
+// Heartbeat watchdog: neu qua 12s khong nhan goi status tu dong ho -> chuyen OFFLINE
+setInterval(() => {
+  if (!client || !client.connected || !state.syncTs || (Date.now() - state.syncTs > 12000)) {
+    if ($('connTxt').textContent === 'ONLINE') {
+      $('connTxt').textContent = 'OFFLINE';
+      $('connPill').classList.remove('on');
+      log('Mất tín hiệu từ đồng hồ (>12s)', 'warn');
+    }
+  }
+}, 2000);
 </script>
 </body>
 </html>
