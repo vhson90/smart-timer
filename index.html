@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>SMART LED • Remote</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
@@ -123,25 +129,22 @@ input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;c
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Firmware OTA từ GitHub</h2><button class="bs" style="width:auto;padding:5px 10px;font-size:.74rem" onclick="checkGithub()">Kiểm tra bản mới</button></div>
-    <div class="ota-box">
-      <div>Hiện tại: <b id="fwCur">—</b> • Mới nhất GitHub: <b id="fwLat">Đang kiểm tra...</b><div id="fwNote" style="font-size:.75rem;color:var(--m);margin-top:3px"></div></div>
-      <div id="fwBadge"></div>
-    </div>
-    <div class="row">
-      <button class="btn by" onclick="otaGithub()">🚀 Cập nhật OTA từ GitHub</button>
-      <button class="btn bg" onclick="syncTime()">⌚ Đồng bộ giờ</button>
-    </div>
-    <div class="row" style="margin-bottom:0">
-      <input type="text" id="devId" value="679783" placeholder="Device ID" style="max-width:130px">
-      <button class="btn bs" style="width:auto;padding:9px 14px" onclick="connect()">Kết nối lại ID</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Thông tin kỹ thuật &amp; Nhật ký</summary>
-      <div class="chips" style="margin-top:0;margin-bottom:10px">
+    <details id="advDetails">
+      <summary>Cài đặt nâng cao &amp; Kỹ thuật <span id="advBadge" style="color:#4ade80;font-size:.72rem;margin-left:6px"></span></summary>
+      <div class="ota-box">
+        <div>Hiện tại: <b id="fwCur">—</b> • Mới nhất GitHub: <b id="fwLat">Đang kiểm tra...</b><div id="fwNote" style="font-size:.75rem;color:var(--m);margin-top:3px"></div></div>
+        <div id="fwBadge"></div>
+      </div>
+      <div class="row">
+        <button class="btn by" onclick="otaGithub()">🚀 Cập nhật OTA từ GitHub</button>
+        <button class="btn bs" style="width:auto;padding:10px 12px" onclick="checkGithub()">↻</button>
+      </div>
+      <div class="row">
+        <button class="btn bg" onclick="syncTime()">⌚ Đồng bộ giờ</button>
+        <input type="text" id="devId" value="679783" placeholder="Device ID" style="max-width:110px">
+        <button class="btn bs" style="width:auto;padding:10px 12px" onclick="connect()">Kết nối</button>
+      </div>
+      <div class="chips" style="margin-top:4px;margin-bottom:10px">
         <div class="chip">ID: <b id="cId">679783</b></div>
         <div class="chip">IP: <b id="cIp">—</b></div>
         <div class="chip">FW: <b id="cVer">—</b></div>
@@ -449,6 +452,7 @@ function updateOtaBadge() {
   $('fwBadge').innerHTML = cmp > 0
     ? '<span class="ota-new">● Có bản mới!</span>'
     : '<span style="color:#94a3b8;font-size:.78rem">✓ Đã mới nhất</span>';
+  if ($('advBadge')) $('advBadge').textContent = cmp > 0 ? '● Có bản cập nhật' : '';
 }
 
 async function checkGithub() {
@@ -577,6 +581,7 @@ if (saved) $('devId').value = saved;
 connect();
 checkGithub();
 setInterval(renderLed, 120);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 // Heartbeat watchdog: neu qua 12s khong nhan goi status tu dong ho -> chuyen OFFLINE
 setInterval(() => {
   if (!client || !client.connected || !state.syncTs || (Date.now() - state.syncTs > 12000)) {
